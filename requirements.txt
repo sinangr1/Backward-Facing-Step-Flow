@@ -1,0 +1,6 @@
+numpy>=1.24
+scipy>=1.10
+matplotlib>=3.7
+
+# Fuer Neu-Export der ParaView-VTK-Dateien, nicht fuer die Web-Ansicht
+vtk>=9.2,<10

@@ -1,0 +1,26 @@
+<?xml version='1.0' encoding='utf-8'?>
+<VTKFile type="Collection" version="0.1" byte_order="LittleEndian">
+  <Collection>
+    <DataSet timestep="0" group="" part="0" file="Stromlinien_000.vtp" />
+    <DataSet timestep="1.06219475804" group="" part="0" file="Stromlinien_001.vtp" />
+    <DataSet timestep="2.01280751594" group="" part="0" file="Stromlinien_002.vtp" />
+    <DataSet timestep="3.06747221753" group="" part="0" file="Stromlinien_003.vtp" />
+    <DataSet timestep="4.11612059905" group="" part="0" file="Stromlinien_004.vtp" />
+    <DataSet timestep="5" group="" part="0" file="Stromlinien_005.vtp" />
+    <DataSet timestep="6.0453618152" group="" part="0" file="Stromlinien_006.vtp" />
+    <DataSet timestep="7.09082457852" group="" part="0" file="Stromlinien_007.vtp" />
+    <DataSet timestep="8.00656025255" group="" part="0" file="Stromlinien_008.vtp" />
+    <DataSet timestep="9.05479439143" group="" part="0" file="Stromlinien_009.vtp" />
+    <DataSet timestep="10" group="" part="0" file="Stromlinien_010.vtp" />
+    <DataSet timestep="11.0517443729" group="" part="0" file="Stromlinien_011.vtp" />
+    <DataSet timestep="12.1047154236" group="" part="0" file="Stromlinien_012.vtp" />
+    <DataSet timestep="13.0265816145" group="" part="0" file="Stromlinien_013.vtp" />
+    <DataSet timestep="14.0802470504" group="" part="0" file="Stromlinien_014.vtp" />
+    <DataSet timestep="15.0020419404" group="" part="0" file="Stromlinien_015.vtp" />
+    <DataSet timestep="16.0552349203" group="" part="0" file="Stromlinien_016.vtp" />
+    <DataSet timestep="17.1081059717" group="" part="0" file="Stromlinien_017.vtp" />
+    <DataSet timestep="18.0291231602" group="" part="0" file="Stromlinien_018.vtp" />
+    <DataSet timestep="19.0814668186" group="" part="0" file="Stromlinien_019.vtp" />
+    <DataSet timestep="20" group="" part="0" file="Stromlinien_020.vtp" />
+  </Collection>
+</VTKFile>

@@ -1,0 +1,10 @@
+﻿h;t;datei
+0.5;5.0;hoehe_0_5\Euler_CG_h_05_t_05.vtk
+0.5;10.0;hoehe_0_5\Euler_CG_h_05_t_10.vtk
+0.5;20.0;hoehe_0_5\Euler_CG_h_05_t_20.vtk
+1.0;5.0;hoehe_1_0\Euler_CG_h_10_t_05.vtk
+1.0;10.0;hoehe_1_0\Euler_CG_h_10_t_10.vtk
+1.0;20.0;hoehe_1_0\Euler_CG_h_10_t_20.vtk
+1.5;5.0;hoehe_1_5\Euler_CG_h_15_t_05.vtk
+1.5;10.0;hoehe_1_5\Euler_CG_h_15_t_10.vtk
+1.5;20.0;hoehe_1_5\Euler_CG_h_15_t_20.vtk

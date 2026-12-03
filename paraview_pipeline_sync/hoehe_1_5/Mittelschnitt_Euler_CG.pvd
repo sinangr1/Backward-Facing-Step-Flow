@@ -1,0 +1,26 @@
+<?xml version='1.0' encoding='utf-8'?>
+<VTKFile type="Collection" version="0.1" byte_order="LittleEndian">
+  <Collection>
+    <DataSet timestep="0" group="" part="0" file="Mittelschnitt_000.vtp" />
+    <DataSet timestep="1.00374833119" group="" part="0" file="Mittelschnitt_001.vtp" />
+    <DataSet timestep="2.10335040537" group="" part="0" file="Mittelschnitt_002.vtp" />
+    <DataSet timestep="3.10323262042" group="" part="0" file="Mittelschnitt_003.vtp" />
+    <DataSet timestep="4.11332970905" group="" part="0" file="Mittelschnitt_004.vtp" />
+    <DataSet timestep="5" group="" part="0" file="Mittelschnitt_005.vtp" />
+    <DataSet timestep="6.01369679501" group="" part="0" file="Mittelschnitt_006.vtp" />
+    <DataSet timestep="7.02906946922" group="" part="0" file="Mittelschnitt_007.vtp" />
+    <DataSet timestep="8.04549950716" group="" part="0" file="Mittelschnitt_008.vtp" />
+    <DataSet timestep="9.06303063981" group="" part="0" file="Mittelschnitt_009.vtp" />
+    <DataSet timestep="10" group="" part="0" file="Mittelschnitt_010.vtp" />
+    <DataSet timestep="11.0190969725" group="" part="0" file="Mittelschnitt_011.vtp" />
+    <DataSet timestep="12.0384079382" group="" part="0" file="Mittelschnitt_012.vtp" />
+    <DataSet timestep="13.0575778949" group="" part="0" file="Mittelschnitt_013.vtp" />
+    <DataSet timestep="14.0763891908" group="" part="0" file="Mittelschnitt_014.vtp" />
+    <DataSet timestep="15.0946335473" group="" part="0" file="Mittelschnitt_015.vtp" />
+    <DataSet timestep="16.1121588348" group="" part="0" file="Mittelschnitt_016.vtp" />
+    <DataSet timestep="17.0018289513" group="" part="0" file="Mittelschnitt_017.vtp" />
+    <DataSet timestep="18.0177938727" group="" part="0" file="Mittelschnitt_018.vtp" />
+    <DataSet timestep="19.03289434" group="" part="0" file="Mittelschnitt_019.vtp" />
+    <DataSet timestep="20" group="" part="0" file="Mittelschnitt_020.vtp" />
+  </Collection>
+</VTKFile>
