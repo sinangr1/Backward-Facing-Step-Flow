@@ -26,6 +26,9 @@ from paraview.simple import (
     GetAnimationScene, CreateView, CreateLayout, SetActiveView,
     SetActiveSource, Render, RenderAllViews, GetActiveView,
     TemporalInterpolator,
+    Glyph, Contour,
+    Text,
+    GetScalarBar,
 )
 
 DATEN_ORDNER = ''  # Optional: vollständigen Pfad zu paraview_pipeline_sync eintragen.
@@ -93,24 +96,33 @@ def solid_color(source, view, rgb, opacity=1.0):
     return rep
 
 
+
 def make_layout():
-    """Drei RenderViews nebeneinander; ein gemeinsamer Zeitschieber."""
-    layout=CreateLayout('Euler + CG – Stufenhoehenvergleich')
-    layout.SplitHorizontal(0, 1.0/3.0)
-    layout.SplitHorizontal(2, 0.5)
-    views=[CreateView('RenderView') for _ in HOEHEN]
-    for cell, view in zip((1,5,6), views):
+    """Drei RenderViews untereinander; ein gemeinsamer Zeitschieber."""
+
+    layout = CreateLayout('Euler + CG – Stufenhoehenvergleich')
+
+    layout.SplitVertical(0, 1.0/3.0)
+    layout.SplitVertical(2, 0.5)
+
+    views = [CreateView('RenderView') for _ in HOEHEN]
+
+    for cell, view in zip((1, 5, 6), views):
         layout.AssignView(cell, view)
-        view.ViewSize=[600,700]
-        optional(view,'UseColorPaletteForBackground',0)
-        optional(view,'UseGradientBackground',0)
-        optional(view,'Background',[.88,.93,.97])
-        optional(view,'OrientationAxesVisibility',1)
-        optional(view,'UseFXAA',1)
-    return layout,views
+
+        view.ViewSize = [1200, 300]
+
+        optional(view, 'UseColorPaletteForBackground', 0)
+        optional(view, 'UseGradientBackground', 0)
+        optional(view, 'Background', [.88, .93, .97])
+        optional(view, 'OrientationAxesVisibility', 0)
+        optional(view, 'UseFXAA', 1)
+
+    return layout, views
 
 
-def setup_view(data, view, height):
+
+def setup_view(data, view, height, druckbereich):
     solid_color(data['stufe'],view,(.53,.56,.62),1)
     solid_color(data['kanten'],view,(.17,.24,.31),.96)
     solid_color(data['waende'],view,(.46,.73,.82),.12)
@@ -127,6 +139,40 @@ def setup_view(data, view, height):
     linien.DiffuseColor=[.05,.34,.55]
     optional(linien,'LineWidth',2.8)
     wirbel=solid_color(data['wirbel'],view,(1.,.48,.10),.96)
+    # Geschwindigkeitsvektoren (Glyph)
+    glyph = Glyph(Input=data['schnitt'], GlyphType='Arrow')
+    glyph.OrientationArray = ['POINTS', 'Geschwindigkeit']
+    glyph.ScaleArray = ['POINTS', 'No scale array']
+    glyph.ScaleFactor = 0.20
+    glyph.GlyphMode = 'Uniform Spatial Distribution (Surface Sampling)'
+    glyph.MaximumNumberOfSamplePoints = 500
+    glyph.Seed = 1
+    glyph_rep = solid_color(glyph, view, (1., 1., 1.), 1.)
+    Hide(glyph, view)
+    # Druck-Isolinien (Contour)
+    contour = Contour(Input=data['schnitt'])
+    contour.ContourBy = ['POINTS', 'Druck']
+    # 25 gleichmaessig verteilte Druckwerte
+    p_min, p_max = druckbereich
+    contour.Isosurfaces = [
+        p_min + i * (p_max - p_min) / 24
+        for i in range(25)
+    ]
+    contour_rep = solid_color(contour, view, (0.75, 1.0, 0.0), 1.)
+    optional(contour_rep, 'LineWidth', 3.0)
+    Hide(contour, view)
+
+    
+    # Beschriftung der Stufenhoehe
+    label = Text()
+    label.Text = f'Stufenhöhe h = {height:.1f}'
+
+    label_rep = Show(label, view)
+    label_rep.WindowLocation = 'Upper Left Corner'
+    label_rep.Color = [0., 0., 0.]
+    label_rep.FontSize = 16
+    label_rep.Bold = 1
+
     SetActiveView(view)
     SetActiveSource(data['schnitt'])
     view.CameraParallelProjection=1
@@ -134,7 +180,11 @@ def setup_view(data, view, height):
     view.CameraPosition=[11,5.6,14.8]
     view.CameraViewUp=[0,1,0]
     view.CameraParallelScale=7.0
-    return {'schnitt':section,'linien':linien,'wirbel':wirbel}
+    return {'schnitt': section,
+        'linien': linien,
+        'wirbel': wirbel,
+        'glyph': glyph_rep,
+        'kontur': contour_rep}
 
 
 def laden():
@@ -148,6 +198,15 @@ def laden():
             if not (d/name).is_file():
                 raise FileNotFoundError(str(d/name))
     layout,views=make_layout()
+    with (folder/'Alle_CFD_Aufnahmen.csv').open(encoding='utf-8-sig', newline='') as fh:
+        alles = list(csv.DictReader(fh, delimiter=';'))
+    if not alles:
+        raise RuntimeError('Die CFD-Zeitreihe hat keine numerisch berechneten Werte.')
+    pmin = min(float(r['min_druck']) for r in alles)
+    pmax = max(float(r['max_druck']) for r in alles)
+    umax = max(float(r['maximale_geschwindigkeit']) for r in alles)
+    sp = max((pmax-pmin)*.04, .0001)
+    skalen = {'druck':(pmin-sp,pmax+sp), 'geschwindigkeit':(0.,umax*1.04)}
     datasets={}
     displays={}
     for h,view in zip(HOEHEN,views):
@@ -170,7 +229,7 @@ def laden():
         dat['schnitt'] = TemporalInterpolator(Input=dat['schnitt_roh'])
         dat['volumen'] = TemporalInterpolator(Input=dat['volumen_roh'])
         datasets[h]=dat
-        displays[h]=setup_view(dat,view,h)
+        displays[h]=setup_view(dat,view,h,skalen['druck'])
     scene=GetAnimationScene()
     scene.UpdateAnimationUsingDataTimeSteps()
     # 400 Wiedergabebilder, jedoch echte Feldaufnahmen aus dem Python-Lauf.
@@ -184,15 +243,6 @@ def laden():
     optional(scene, 'LockStartTime', 1)
     optional(scene, 'LockEndTime', 1)
     scene.AnimationTime = ANIMATIONS_BEGINN
-    with (folder/'Alle_CFD_Aufnahmen.csv').open(encoding='utf-8-sig', newline='') as fh:
-        alles = list(csv.DictReader(fh, delimiter=';'))
-    if not alles:
-        raise RuntimeError('Die CFD-Zeitreihe hat keine numerisch berechneten Werte.')
-    pmin = min(float(r['min_druck']) for r in alles)
-    pmax = max(float(r['max_druck']) for r in alles)
-    umax = max(float(r['maximale_geschwindigkeit']) for r in alles)
-    sp = max((pmax-pmin)*.04, .0001)
-    skalen = {'druck':(pmin-sp,pmax+sp), 'geschwindigkeit':(0.,umax*1.04)}
     global PV_VERGLEICH
     PV_VERGLEICH=dict(folder=folder, layout=layout, views=views, skalen=skalen,
                      datasets=datasets, displays=displays, scene=scene)
@@ -200,6 +250,7 @@ def laden():
     print('\nV14 EULER + CG: DREI HOEHEN GELADEN (0,5 / 1,0 / 1,5)')
     print('DREI unabhängige CFD-Rechnungen, gleiche Zeitleiste, gleiche Farbskala.')
     print('PV_MODUS("druck") / PV_MODUS("geschwindigkeit") / PV_MODUS("stromlinien")')
+    print('PV_MODUS("glyph") / PV_MODUS("kontur")')
     print('PV_ZEIT(5), PV_ZEIT(10), PV_ZEIT(20), PV_MESSWERT(), PV_TABELLE()')
     print('Animation: SEQUENCE = 400 Frames (Index 0..399), CFD-Zeit 0..20.')
     print('Geschwindigkeit/Druck: zwischen gespeicherten ECHTEN CFD-Zuständen interpoliert.')
@@ -235,30 +286,79 @@ def PV_ANIMATION(bilder=400):
     print('CFD-Zeit 0..20, echte numerische Feldaufnahmen; 400 Anzeigebilder.')
     return bilder
 
+
 def PV_MODUS(modus):
-    if modus not in ('gesamt','druck','geschwindigkeit','stromlinien'):
-        raise ValueError('Modus: gesamt, druck, geschwindigkeit, stromlinien')
+    if modus not in (
+        'gesamt', 'druck', 'geschwindigkeit',
+        'stromlinien', 'glyph', 'kontur'
+    ):
+        raise ValueError(
+            'Modus: gesamt, druck, geschwindigkeit, '
+            'stromlinien, glyph, kontur'
+        )
+
     if 'PV_VERGLEICH' not in globals():
         raise RuntimeError('Zuerst laden() aufrufen.')
-    feld='Druck' if modus=='druck' else 'Geschwindigkeitsbetrag'
-    lut=GetColorTransferFunction(feld)
+
+    feld = 'Druck' if modus in ('druck', 'kontur') \
+        else 'Geschwindigkeitsbetrag'
+
+    lut = GetColorTransferFunction(feld)
+
     try:
         lut.ApplyPreset('Cool to Warm (Extended)', True)
     except Exception:
         pass
-    # Gemeinsame Skala aus ALLEN tatsächlich exportierten 2D-CFD-Aufnahmen.
-    bounds = PV_VERGLEICH['skalen']['druck'] if feld == 'Druck' else PV_VERGLEICH['skalen']['geschwindigkeit']
+
+    # Gemeinsame Farbskala aller CFD-Aufnahmen
+    bounds = (
+        PV_VERGLEICH['skalen']['druck']
+        if feld == 'Druck'
+        else PV_VERGLEICH['skalen']['geschwindigkeit']
+    )
+
+    optional(lut, 'AutomaticRescaleRangeMode', 'Never')
+
+    for h, view in zip(HOEHEN, PV_VERGLEICH['views']):
+        reps = PV_VERGLEICH['displays'][h]
+
+        # Alte Farbskala ausblenden
+        reps['schnitt'].SetScalarBarVisibility(view, False)
+
+        # Hintergrundfeld
+        ColorBy(reps['schnitt'], ('POINTS', feld))
+
+        reps['schnitt'].Opacity = (
+            .08 if modus == 'stromlinien'
+            else .55 if modus == 'gesamt'
+            else .98
+        )
+
+        reps['schnitt'].SetScalarBarVisibility(view, True)
+
+
+        # Lesbare Farblegende
+        scalar_bar = GetScalarBar(lut, view)
+        scalar_bar.TitleColor = [0., 0., 0.]
+        scalar_bar.LabelColor = [0., 0., 0.]
+
+
+        # Bestehende Visualisierungen
+        reps['linien'].Visibility = int(
+            modus in ('gesamt', 'stromlinien')
+        )
+        reps['wirbel'].Visibility = int(modus == 'gesamt')
+
+        # Neue Visualisierungen
+        reps['glyph'].Visibility = int(modus == 'glyph')
+        reps['kontur'].Visibility = int(modus == 'kontur')
+    
     lut.RescaleTransferFunction(*bounds)
-    optional(lut,'AutomaticRescaleRangeMode','Never')
-    for h,view in zip(HOEHEN,PV_VERGLEICH['views']):
-        reps=PV_VERGLEICH['displays'][h]
-        ColorBy(reps['schnitt'],('POINTS',feld))
-        reps['schnitt'].Opacity=.08 if modus=='stromlinien' else (.55 if modus=='gesamt' else .98)
-        reps['schnitt'].SetScalarBarVisibility(view,True)
-        reps['linien'].Visibility=int(modus in ('gesamt','stromlinien'))
-        reps['wirbel'].Visibility=int(modus == 'gesamt')
+
     RenderAllViews()
-    print('Alle drei Höhen:',modus,' | identische Farbskala')
+
+    print('Alle drei Höhen:', modus, ' | identische Farbskala')
+
 
 
 def PV_ZEIT(t):
@@ -316,19 +416,40 @@ def PV_TABELLE():
               f"{float(r['rueckstroemungsflaeche']):.4f}")
     print('Rechenzeit kann zwischen Runs abweichen. Feldwerte stammen aus demselben Solver.')
 
+
 def PV_KAMERA(modus='3d'):
-    if modus not in ('3d','2d'):
+
+    if modus not in ('3d', '2d'):
         raise ValueError("'3d' oder '2d'")
+
     for view in PV_VERGLEICH['views']:
-        view.CameraFocalPoint=[5,1,.75]
-        view.CameraViewUp=[0,1,0]
-        view.CameraPosition=[5,1,20] if modus=='2d' else [11,5.6,14.8]
-        view.CameraParallelProjection=1
-        view.CameraParallelScale=7.0
+
+        view.CameraFocalPoint = [5, 1, .75]
+        view.CameraViewUp = [0, 1, 0]
+
+        view.CameraPosition = (
+            [5, 1, 20] if modus == '2d'
+            else [11, 5.6, 14.8]
+        )
+
+        view.CameraParallelProjection = 1
+
+        view.CameraParallelScale = (
+            1.3 if modus == '2d' else 3.0
+        )
+
     RenderAllViews()
-    print('Kamera:',modus)
+
+    print('Kamera:', modus)
 
 
-# Nur in einer frischen ParaView-Sitzung laden; bestehende V13-Szene bleibt als Datei erhalten.
-print('V15 | Pipeline-SYNC (gleiche Solver-Zeitgrenzen wie Web-Tabelle) | 400 Bilder.',flush=True)
-PV_VERGLEICH=laden()
+
+
+# Nur in einer frischen ParaView-Sitzung laden;
+# bestehende V13-Szene bleibt als Datei erhalten.
+
+print('V15 | Pipeline-SYNC (gleiche Solver-Zeitgrenzen wie Web-Tabelle) | 400 Bilder.', flush=True)
+
+PV_VERGLEICH = laden()
+PV_KAMERA('2d')
+

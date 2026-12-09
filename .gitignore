@@ -1,0 +1,12 @@
+# Python cache
+__pycache__/
+*.pyc
+
+# Temporary ParaView test states
+Glyph_Test_h1.pvsm
+Glyph_Contour_Test_h1.pvsm
+
+# Generated animation frames
+animationen/geschwindigkeit/
+animationen/druck/
+animationen/stromlinien/

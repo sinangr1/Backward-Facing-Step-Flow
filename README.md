@@ -1,35 +1,70 @@
-# AKTUELLE VERSION V15 – PARAView UND WEB-SIMULATION SYNCHRON
+## V15 – Erweiterte ParaView-Visualisierung und Animationen
 
-# ZUERST LESEN – V15: Datenidentität Python ↔ ParaView
+Die bestehende ParaView-Pipeline wurde um zusätzliche Visualisierungsmöglichkeiten für die rückwärtsgerichtete Stufe erweitert. Die numerische Berechnung mit Euler + CG sowie die exportierten CFD-Daten bleiben unverändert.
 
-**Neuer Haupteinstieg:** `START_HIER_PARAVIEW_PIPELINE_SYNC.py`, **nicht** der alte `START_HIER_PARAVIEW_3_HOEHEN.py` aus V14.3.
+### Neue Visualisierungsfunktionen
 
-Sofort anzeigen: ParaView 5.12.1 → View → Python Shell → Run Script → `START_HIER_PARAVIEW_PIPELINE_SYNC.py`.
-Wenn ein Ordnerdialog kommt, `paraview_pipeline_sync` auswählen.
+- Drei übereinander angeordnete Ansichten für die Stufenhöhen h = 0,5 / 1,0 / 1,5.
+- Synchronisierte Darstellung zum gleichen Simulationszeitpunkt.
+- Heatmaps für Geschwindigkeitsbetrag und Druck.
+- Automatische Glyph-Filter zur Darstellung der Geschwindigkeitsrichtung durch weiße Pfeile konstanter Länge.
+- Automatische Contour-Filter mit 25 gemeinsamen Druckniveaus und grünen Isolinien.
+- Einheitliche Kameraperspektiven und beschriftete Stufenhöhen.
+- Verbesserte Lesbarkeit der Farbskalen.
 
-Python-Shell-Befehle:
+### Start in ParaView
 
-```python
-PV_ZEIT(5)
-PV_MODUS("geschwindigkeit")
-PV_MODUS("druck")
-PV_MODUS("stromlinien")
-PV_TABELLE()
-PV_MESSWERT()
-PV_ZEIT(10)
-PV_ZEIT(20)
-PV_ANIMATION(400)
-```
+1. ParaView 5.12.1 öffnen.
+2. View → Python Shell → Run Script auswählen.
+3. `START_HIER_PARAVIEW_PIPELINE_SYNC.py` ausführen.
+4. Falls erforderlich, den Datenordner `paraview_pipeline_sync` auswählen.
 
-Die 9 Web-Studienwerte und die exportierten **Cell Data**-Mittelwerte sind numerisch identisch. Das gilt **für die Zeit-Höhen-Studie t=5/10/20**, nicht automatisch für die separate Live-Animation mit gemeinsamer stabiler Zeitschrittweite.
+Die Darstellung startet automatisch in der 2D-Ansicht.
 
-**Neu berechnen:** `python 00_pipeline.py --paraview-sync` oder `START_PARAVIEW_PIPELINE_SYNC.bat`.
+### Steuerung der Visualisierung
 
-**Alte Daten:** `paraview_3_hoehen_vergleich` und `paraview_beispiel_t5` sind unverändert erhalten. Auch die alten Startskripte sind weiterhin vorhanden. Das Dozentenbeispiel ist separat als ZIP erhalten, nicht mit unseren CFD-Daten vermischt.
+| Python-Shell-Befehl | Darstellung |
+|---|---|
+| `PV_MODUS("geschwindigkeit")` | Geschwindigkeitsbetrag als Heatmap |
+| `PV_MODUS("druck")` | Druckverteilung als Heatmap |
+| `PV_MODUS("glyph")` | Geschwindigkeitsbetrag mit Richtungspfeilen |
+| `PV_MODUS("kontur")` | Druckverteilung mit Isolinien |
+| `PV_MODUS("stromlinien")` | Stromlinien |
+| `PV_MODUS("gesamt")` | Kombinierte Darstellung |
+| `PV_KAMERA("2d")` | Zweidimensionale Ansicht |
+| `PV_KAMERA("3d")` | Räumliche Ansicht der extrudierten 2D-Daten |
+| `PV_ZEIT(5)` | Simulationszeitpunkt t = 5 |
+| `PV_ANIMATION(400)` | Animation mit 400 Anzeigebildern |
 
-**Ausführliche deutsche Erklärungen:** `BERICHT_PIPELINE_PARAVIEW_DOZENT_V15.md`.
+### Fertige Animationen
 
----
+Die folgenden MP4-Dateien befinden sich im Verzeichnis `animationen/`:
+
+- [Geschwindigkeitsverteilung mit Glyphen](animationen/01_Geschwindigkeit.mp4)
+- [Druckverteilung mit Isolinien](animationen/02_Druck.mp4)
+- [Stromlinienvergleich](animationen/03_Stromlinien.mp4)
+
+Export-Einstellungen:
+
+| Eigenschaft | Einstellung |
+|---|---|
+| Auflösung | 1920 × 1080 Pixel |
+| Bildrate | 25 fps |
+| Anzahl der Bilder | 400 |
+| Videodauer | 16 Sekunden |
+| Simulationszeit | t = 0 bis t = 20 |
+| Videoformat | MP4 (H.264) |
+
+Die Animationen wurden zunächst als PNG-Bildsequenzen aus ParaView exportiert und anschließend mit FFmpeg in MP4-Dateien umgewandelt.
+
+### Wissenschaftliche Einordnung
+
+Die 400 Anzeigebilder entsprechen nicht 400 unabhängig berechneten CFD-Zuständen. Geschwindigkeits- und Druckfelder werden zwischen den gespeicherten numerischen Zuständen mit dem TemporalInterpolator interpoliert. Stromlinien und Rückströmungsgeometrien werden nicht künstlich zeitlich interpoliert.
+
+Die räumliche Darstellung basiert weiterhin auf extrudierten zweidimensionalen CFD-Daten und stellt keine dreidimensionale Navier–Stokes-Simulation dar.
+
+Die Visualisierung dient dem direkten Vergleich der Strömungsentwicklung bei unterschiedlichen Stufenhöhen. Dabei ist zu berücksichtigen, dass sich mit der Stufenhöhe auch die offene Einlasshöhe und der Einlassvolumenstrom ändern.
+
 
 > **V14.2 / ParaView 5.12.1:** Falls beim Öffnen die Fehler `Stufenkörper.vtp` oder `invalid association string NONE` erscheinen, siehe [PARAVIEW_HATA_DUZELTMESI_V14_2.md](PARAVIEW_HATA_DUZELTMESI_V14_2.md). Nur das neue `START_HIER_PARAVIEW_3_HOEHEN.py` benutzen.
 
