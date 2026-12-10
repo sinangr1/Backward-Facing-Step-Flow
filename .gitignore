@@ -10,3 +10,19 @@ Glyph_Contour_Test_h1.pvsm
 animationen/geschwindigkeit/
 animationen/druck/
 animationen/stromlinien/
+
+# macOS metadata
+.DS_Store
+
+# Generated parameter study VTK datasets
+/paraview_gitterstudie/
+/paraview_reynolds_studie/
+
+# Temporary study results
+/parameterstudien_*_test/
+/diagramme_*_test/
+/paraview_*_test/
+
+# Generated animation frames
+/animationen/gitterstudie/
+/animationen/reynolds/
