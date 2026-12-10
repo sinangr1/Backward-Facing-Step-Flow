@@ -1,0 +1,21 @@
+grob;fein;groesse;absolut;relativ_prozent
+τ = 0.5;τ = 0.25;Wiederanlegelänge Lr;0.0003183834901543392;0.0075267752096411945
+τ = 0.5;τ = 0.25;Rückströmungsfläche;0.0;0.0
+τ = 0.5;τ = 0.25;Mittlerer Geschwindigkeitsbetrag;4.3460396748074004e-07;7.544311077684512e-05
+τ = 0.5;τ = 0.25;Druckspanne;0.00038183528234592146;0.03414995157400061
+τ = 0.5;τ = 0.25;Maximale Wirbelstärke;2.5956191329612466e-07;2.4931992554277475e-06
+τ = 0.5;τ = 0.25;Kumulierte Laufzeit [s];14.01411633301177;33.579560969642394
+τ = 0.5;τ = 0.25;Kumulierte CG-Iterationen;148529.0;29.218838832025465
+τ = 0.5;τ = 0.25;Relative Massenbilanzabweichung;3.087567771453692e-07;9501.990415577364
+τ = 0.5;τ = 0.25;Maximale Divergenz;2.3509707754243783e-06;66.98338915813366
+τ = 0.5;τ = 0.25;Nicht konvergierte Druckschritte;0.0;
+τ = 0.25;τ = 0.125;Wiederanlegelänge Lr;0.000406288270237809;0.009605819160879861
+τ = 0.25;τ = 0.125;Rückströmungsfläche;0.0;0.0
+τ = 0.25;τ = 0.125;Mittlerer Geschwindigkeitsbetrag;2.961609054663583e-07;5.141073979430531e-05
+τ = 0.25;τ = 0.125;Druckspanne;1.4269302981428922e-06;0.00012761926580831073
+τ = 0.25;τ = 0.125;Maximale Wirbelstärke;1.0391133287157572e-08;9.981112182347406e-08
+τ = 0.25;τ = 0.125;Kumulierte Laufzeit [s];30.74862841698632;42.42202696439331
+τ = 0.25;τ = 0.125;Kumulierte CG-Iterationen;321651.0;38.75387959285962
+τ = 0.25;τ = 0.125;Relative Massenbilanzabweichung;2.093482720511019e-09;181.11156402943973
+τ = 0.25;τ = 0.125;Maximale Divergenz;1.0996079875258413e-06;45.62359775582633
+τ = 0.25;τ = 0.125;Nicht konvergierte Druckschritte;0.0;
