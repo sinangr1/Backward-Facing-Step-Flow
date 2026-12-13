@@ -9,6 +9,8 @@ import numpy as np
 from s01_parameter import Parameter
 from s06_simulation import Simulation
 from s07_auswertung import fields,cell_velocity
+from s24_rueckstroemung import analysiere_rueckstroemung
+from s25_druckpunkt import druck_an_position
 
 HOEHEN=(0.5,1.0,1.5)
 
@@ -31,21 +33,40 @@ def messwerte(sim):
     wirbel=np.abs(feld['omega'][maske])
     tau=feld['bottom_tau'][np.isfinite(feld['bottom_tau'])]
     d=sim.diagnostics()
+    rueck_kennwerte = analysiere_rueckstroemung(sim, feld)
+
+    # F und G sind die letzten vorläufigen Euler-Geschwindigkeiten
+    # VOR der Druckkorrektur (auf den versetzten MAC-Gitterflächen).
+    # Gemittelt werden nur die offenen Geschwindigkeitsflächen.
+    # Bei t=0 wurde noch kein Euler-Schritt gerechnet -> kein Messwert.
+    F=getattr(sim, 'F_last', None)
+    G=getattr(sim, 'G_last', None)
+    F_mittel=(float(np.mean(np.abs(F[g.u_open])))
+              if F is not None and np.any(g.u_open) else None)
+    G_mittel=(float(np.mean(np.abs(G[g.v_open])))
+              if G is not None and np.any(g.v_open) else None)
     return {
       'h':float(sim.par.h),'t':float(sim.t),'zeitverfahren':'Euler','druckloeser':'CG',
       'zeit_schritte':int(sim.n),'mittlere_geschwindigkeit':float(betrag.mean()),
       'maximale_geschwindigkeit':float(betrag.max()),
+      'mittlerer_betrag_F':F_mittel,'mittlerer_betrag_G':G_mittel,
       'mittlerer_druck':float(p.mean()),'min_druck':float(p.min()),'max_druck':float(p.max()),
       'druckspanne':float(np.ptp(p)),
       'rueckstroemungsflaeche':float(rueck.sum()*g.dx*g.dy),
       'deutliche_rueckstroemungsflaeche':float(rueck_deutlich.sum()*g.dx*g.dy),
       'maximale_wirbelstaerke':float(wirbel.max()),
+      'rueckstroemungslaenge':rueck_kennwerte['rueckstroemungslaenge'],
+      'wiederanlagerung_x':rueck_kennwerte['wiederanlagerung_x'],
+      'wirbelzentrum_x':rueck_kennwerte['wirbelzentrum_x'],
+      'wirbelzentrum_y':rueck_kennwerte['wirbelzentrum_y'],
       'mittlere_wandschubspannung':float(tau.mean()) if len(tau) else None,
       'offene_einlasshoehe':float(g.fluid[:,0].sum()*g.dy),
       'volumenstrom_einlass':float(d['q_in']),
       'volumenstrom_auslass':float(d['q_out']),
       'relative_massenbilanzabweichung':float(d['mass_error']),
       'maximale_divergenz':float(d['div_max']),
+      # Ab dem ersten Euler-Schritt: Divergenz von F/G vor dem CG-Drucklöser.
+      'maximale_divergenz_vor_cg':d['div_max_vor_cg'],
       'druckiterationen_letzter_schritt':int(d['iterations']),
       'druckiterationen_gesamt':int(d['iterations_total']),
       'druckresiduum':float(d['pressure_residual']),
@@ -83,7 +104,7 @@ def hoehenstudie(zeit=0.5,fortschritt=None,abbruch=None):
 # Die Messwerte werden exakt bei t = 5, 10 und 20 abgenommen.
 ZEITPUNKTE=(5.0, 10.0, 20.0)
 
-def hoehen_zeitstudie(fortschritt=None, abbruch=None, beobachter=None):
+def hoehen_zeitstudie(fortschritt=None, abbruch=None, beobachter=None, druckpunkt=None):
     """Liefert neun numerisch berechnete Messwert-Schnappschüsse.
 
     Jede Stufenhöhe startet unabhängig mit den ursprünglichen Anfangswerten.
@@ -117,6 +138,9 @@ def hoehen_zeitstudie(fortschritt=None, abbruch=None, beobachter=None):
             if beobachter is not None:
                 beobachter(sim, h, 'messpunkt')
             werte=messwerte(sim)
+            if druckpunkt is not None:
+                messung = druck_an_position(sim, *druckpunkt)
+                werte['druck_am_punkt'] = messung['p_star']
             werte['rechenzeit_s']=time.perf_counter()-start
             werte['abgeschlossen']=True
             records.append(werte)

@@ -36,3 +36,16 @@
 .teaching-select select{padding:10px 12px;border:1px solid #bcd4e6;border-radius:9px;color:#183a52;background:white;min-width:220px}
 .teaching-select p{margin:0;color:#58778d;font-size:12px;line-height:1.45;flex:1;min-width:230px}
 @media(max-width:720px){.teaching-select select{width:100%}}
+
+/* Grafiklerin 540 piksel ile sınırlanmasını kaldır. */
+.view > img#diagramm {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: none;
+}
+
+/* Geniş ekranlarda grafiklere daha fazla alan ver. */
+.shell {
+    max-width: 1600px;
+}

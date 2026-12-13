@@ -92,50 +92,118 @@ def bild_als_png(sim, seitennummer):
 
 
 
-def vergleichsbild_als_png(simulationen, seitennummer, modus=None):
-    """Erzeugt eine gemeinsame Grafik mit drei festen Stufenhöhen.
 
-    `simulationen` kann ein Dict {h: sim} oder eine Liste/Tupel von Simulationen sein.
-    """
+
+    
+def vergleichsbild_als_png(simulationen, seitennummer, modus=None):
+    """Drei große Vergleichsdiagramme mit gemeinsamer Farbskala."""
+
     if isinstance(simulationen, dict):
         sims = [simulationen[h] for h in VERGLEICHS_HOEHEN]
     else:
-        sims = list(simulationen)
-        sims.sort(key=lambda s: s.par.h)
+        sims = sorted(simulationen, key=lambda s: s.par.h)
 
     titel = SEITEN[seitennummer][0]
-    if modus is None: modus=standardmodus(seitennummer)
-    if not erlaubter_modus(seitennummer,modus): raise ValueError('Ungültige Darstellungsart.')
-    levels = contour_grenzen(sims,seitennummer) if seitennummer in (2,5) else None
-    fig = Figure(figsize=(16.2, 6.1), dpi=108, facecolor='white')
-    FigureCanvasAgg(fig)
-    axes = fig.subplots(1, 3)
-    fig.subplots_adjust(left=.045, right=.985, bottom=.16, top=.82, wspace=.28)
 
-    for ax, sim in zip(axes, sims):
-        zeichne_unterricht(ax, sim, seitennummer, modus, levels)
-        if seitennummer in FARBSKALEN or (seitennummer == 3 and modus in ("strom_farbe", "glyph")):
-            if seitennummer == 3:
-                cb = fig.colorbar(ScalarMappable(norm=Normalize(*SPEED_LIMIT), cmap="turbo"),
-                    ax=ax, shrink=.66, pad=.02, aspect=22)
-                cb.set_label("|u| / U_ref", fontsize=9)
-            else:
-                farbskala_anlegen(fig, ax, seitennummer)
-        ax.set_title(f'h = {sim.par.h:.1f}', fontsize=11, fontweight='bold', pad=16)
-        ax.tick_params(labelsize=8)
+    if modus is None:
+        modus = standardmodus(seitennummer)
 
-    fig.suptitle(
-        f'{seitennummer}. {titel} · Euler + CG · h = 0,5 / 1,0 / 1,5',
-        fontsize=16,
-        fontweight='bold',
-        y=.96,
+    if not erlaubter_modus(seitennummer, modus):
+        raise ValueError("Ungültige Darstellungsart.")
+
+    levels = (
+        contour_grenzen(sims, seitennummer)
+        if seitennummer in (2, 5)
+        else None
     )
 
-    left = 0.045
-    step = 0.318
-    for index, sim in enumerate(sims):
-        fig.text(left + index * step, 0.055, status_text(sim), fontsize=8.5, color='#334155', linespacing=1.5)
+    # Büyük görsel: 3 satır, 1 sütun.
+    fig = Figure(figsize=(14, 11), dpi=150, facecolor="white")
+    FigureCanvasAgg(fig)
+
+    axes = fig.subplots(3, 1, sharex=True)
+    fig.subplots_adjust(
+        left=0.08,
+        right=0.87,
+        bottom=0.08,
+        top=0.88,
+        hspace=0.48,
+    )
+
+    for index, (ax, sim) in enumerate(zip(axes, sims)):
+        zeichne_unterricht(
+            ax, sim, seitennummer, modus, levels
+        )
+
+        panel_title = (
+            f"({'abc'[index]})  h = {sim.par.h:.1f}"
+            f"   ·   t = {sim.t:.2f}"
+        )
+
+        if seitennummer == 6:
+            panel_title += f"   ·   y = {fields(sim)['yline']:.2f}"
+
+        # Eski ortalanmış başlığı kaldır.
+        ax.set_title("")
+        ax.set_title(
+            panel_title,
+            loc="left",
+            fontsize=16,
+            fontweight="bold",
+            pad=10,
+        )
+
+        ax.tick_params(axis="both", labelsize=12)
+        ax.xaxis.label.set_size(14)
+        ax.yaxis.label.set_size(14)
+
+        if index < 2:
+            ax.set_xlabel("")
+
+    # Üç panel için tek ortak renk çubuğu.
+    farbinfo = FARBSKALEN.get(seitennummer)
+
+    if seitennummer == 3 and modus in (
+        "strom_farbe", "strom_glyph", "glyph"
+    ):
+        farbinfo = ("turbo", SPEED_LIMIT, "|u| / U_ref")
+
+    if farbinfo is not None:
+        cmap, grenzen, label = farbinfo
+        colorbar_ax = fig.add_axes([0.91, 0.18, 0.018, 0.60])
+
+        cb = fig.colorbar(
+            ScalarMappable(
+                norm=Normalize(*grenzen),
+                cmap=cmap,
+            ),
+            cax=colorbar_ax,
+        )
+        cb.set_label(label, fontsize=14, labelpad=12)
+        cb.ax.tick_params(labelsize=12)
+
+    fig.suptitle(
+        titel,
+        fontsize=23,
+        fontweight="bold",
+        y=0.97,
+    )
+
+    fig.text(
+        0.5, 0.925,
+        f"Einfluss der Stufenhöhe · "
+        f"Re = {sims[0].par.Re:g} · Euler + CG",
+        ha="center",
+        fontsize=13,
+        color="#475569",
+    )
 
     buf = BytesIO()
-    fig.savefig(buf, format='png', facecolor='white')
+    fig.savefig(
+        buf,
+        format="png",
+        facecolor="white",
+        bbox_inches="tight",
+        pad_inches=0.15,
+    )
     return buf.getvalue()

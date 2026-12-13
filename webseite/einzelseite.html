@@ -1,30 +1,539 @@
-<!doctype html><html lang="de"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>%%TITEL%% · Euler + CG</title><link rel="stylesheet" href="/assets/stil.css"></head>
-<body data-seite="%%NUM%%"><main class="shell"><nav class="top"><a href="/">‹ Startseite</a><span><strong>Rückwärtsgerichtete Stufe</strong> · Euler + CG</span></nav>
-<header class="pagehead"><span class="eyebrow">DIAGRAMM %%NUM%% / 6 · FESTES NUMERISCHES VERFAHREN</span><h1>%%TITEL%%</h1><p>%%BESCHREIBUNG%%</p></header>
-<section class="panel controller"><div><label>Stufenhöhen im Parallelvergleich</label><div class="height-fixed"><span class="chip">h = 0,5</span><span class="chip">h = 1,0</span><span class="chip">h = 1,5</span><strong id="height-readout">3 feste Höhen gleichzeitig</strong></div><small>Alle drei Simulationen starten jeweils neu bei t = 0 und laufen danach synchron weiter.</small></div><div class="buttons"><div class="timer"><span>Gemeinsame Simulationszeit</span><strong id="clock">t = 0</strong></div><button id="start" class="primary">▶ Starten</button><button id="pause" class="outline" disabled>Pause</button><button id="reset" class="outline">↻ Neu starten</button></div></section>
-<section class="panel view"><div class="viewtitle"><div><span class="eyebrow">ECHTE CFD-BERECHNUNG</span><h2>%%TITEL%%</h2></div><span class="chip">3 Höhen parallel · Euler + CG</span></div>
-<div class="teaching-select"><label for="visual-mode">Darstellung nach den Vorlesungsbeispielen</label>
-<select id="visual-mode" aria-label="Visualisierungstechnik wählen">%%VISUALISIERUNGSOPTIONEN%%</select>
-<p id="technik-hinweis">Alle dargestellten Felder stammen aus den eigenen Euler+CG-Berechnungen.</p></div>
-<img id="diagramm" src="/api/diagramm/%%NUM%%" alt="Numerisch berechnete Vergleichsdiagramme für drei Stufenhöhen mit Euler und CG"><div class="gridstats multi" id="stats" aria-live="polite"></div><p class="info">Auf dieser Seite werden immer drei unabhängige Simulationen gleichzeitig gezeigt: h = 0,5, h = 1,0 und h = 1,5 – <strong>mit demselben physikalischen Simulationszeitpunkt</strong>. Die Visualisierung kann oben ausgewählt werden. Die Darstellung verändert keine CFD-Rechnung.</p></section>
-<section class="panel"><div class="sectionhead"><div><span class="eyebrow">LIVE-DIAGNOSTIK</span><h2>Wie verändert sich der Messwert mit der Zeit?</h2><p>Die Kurven verwenden ausschließlich numerisch berechnete Werte. Jede Farbe steht für eine feste Stufenhöhe. Rückströmungsfläche bedeutet: alle Fluidzellen hinter der Stufe mit uₓ &lt; 0; das ist keine direkte Wirbelflächenmessung.</p></div><label class="fieldlabel">Messgröße<select id="metric"><option value="mittlere_geschwindigkeit">Mittlere Geschwindigkeit</option><option value="maximale_geschwindigkeit">Maximale Geschwindigkeit</option><option value="mittlerer_druck">Mittlerer Druck</option><option value="druckspanne">Druckspanne</option><option value="rueckstroemungsflaeche">Rückströmungsfläche (uₓ &lt; 0)</option><option value="deutliche_rueckstroemungsflaeche">Deutliche Rückströmungsfläche (uₓ &lt; −0,01·U_ref)</option><option value="maximale_wirbelstaerke">Maximale Wirbelstärke</option><option value="druckresiduum">Druckresiduum</option></select></label></div><div class="chart"><svg id="zeit-kurve" viewBox="0 0 900 270" role="img" aria-label="Messwert gegen Simulationszeit für drei Stufenhöhen"></svg></div><p class="note" id="curve-note">Starten Sie die Simulation, um die zeitliche Entwicklung der drei Höhen zu sehen.</p></section>
-<section class="panel" id="hoehen">
-  <div class="sectionhead"><div>
-    <span class="eyebrow">PARAMETERSTUDIE · STUFENHÖHE UND ZEIT</span>
-    <h2>Wie verändern sich die Messwerte mit Stufenhöhe und Zeit?</h2>
-    <p>Euler + CG · h = 0,5 / 1,0 / 1,5 · t = 5 / 10 / 20. Alle neun Ergebnisse werden numerisch berechnet.</p>
-  </div><span class="chip">3 Höhen × 3 Zeitpunkte</span></div>
-  <div class="compare-controls"><button id="study-run" class="primary" type="button">Alle 9 Messpunkte berechnen</button><button id="study-stop" class="outline" type="button" disabled>Abbrechen</button><button id="study-download" class="outline" type="button" disabled>CSV exportieren</button></div>
-  <p class="note">Es werden drei unabhängige Euler+CG-Läufe (je Höhe bis t = 20) gestartet. Bei t = 5, 10 und 20 werden die Messwerte gespeichert. Die Zwischenergebnisse bleiben als solche gekennzeichnet.</p>
-  <div class="progress" aria-live="polite"><div id="study-message">Noch keine Berechnung gestartet.</div><progress id="study-progress" value="0" max="100"></progress></div>
-  <div class="table-scroller"><table id="height-table" class="matrix-table">
-    <thead><tr class="height-groups"><th rowspan="2" class="measure-header">Messgröße</th><th colspan="3" class="hgrp hgrp-one">h = 0,5</th><th colspan="3" class="hgrp hgrp-two">h = 1,0</th><th colspan="3" class="hgrp hgrp-three">h = 1,5</th></tr>
-    <tr class="time-groups"><th>t = 5</th><th>t = 10</th><th>t = 20</th><th>t = 5</th><th>t = 10</th><th>t = 20</th><th>t = 5</th><th>t = 10</th><th>t = 20</th></tr></thead>
-    <tbody id="study-body"><tr><td colspan="10" class="empty">Mit „Alle 9 Messpunkte berechnen“ die Studie starten.</td></tr></tbody>
-  </table></div>
-  <div class="sectionhead margin-top"><div><h3>Verlauf über die Simulationszeit</h3><p>Drei Kurven: h = 0,5 / 1,0 / 1,5 · gleiche Zeitpunkte t = 5, 10 und 20.</p></div>
-    <label class="fieldlabel">Messgröße<select id="height-metric"><option value="mittlere_geschwindigkeit">Mittlere Geschwindigkeit</option><option value="maximale_geschwindigkeit">Maximale Geschwindigkeit</option><option value="mittlerer_druck">Mittlerer Druck</option><option value="rueckstroemungsflaeche">Rückströmungsfläche (uₓ &lt; 0)</option><option value="deutliche_rueckstroemungsflaeche">Deutliche Rückströmungsfläche (uₓ &lt; −0,01·U_ref)</option><option value="maximale_wirbelstaerke">Maximale Wirbelstärke</option><option value="druckresiduum">Druckresiduum</option></select></label></div>
-  <div class="chart"><svg id="hoehen-kurve" viewBox="0 0 900 270" role="img" aria-label="Messwerte für drei Höhen gegen die Simulationszeit"></svg></div>
-  <p class="info">Wissenschaftlicher Hinweis: Die Einlassöffnung und der Einlassvolumenstrom ändern sich mit der Stufenhöhe. Rückströmungsfläche meint die Summe der Fluidzellen hinter der Stufe mit negativem uₓ, <strong>nicht</strong> die Fläche eines einzelnen Wirbels. Auch bei t = 20 ist Stationarität nicht automatisch bewiesen. Druckresiduum &gt; 0,001 und fehlende Druckkonvergenz werden gekennzeichnet.</p>
-</section>
-<footer>Modell: 2D, Re = 100, Kanallänge 10, Kanalhöhe 2, Stufenbeginn x = 2. ModSim03 (Kontinuität / Impuls), ModSim05 S. 17 (Stufe), ModSim06 (CG). Die Berechnung nutzt ausschließlich Euler + CG. <a href="/">Startseite</a>.</footer></main><script src="/assets/steuerung.js" defer></script></body></html>
+
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>%%TITEL%% · Euler + CG</title>
+  <link rel="stylesheet" href="/assets/stil.css">
+
+  <style>
+    /* Zusätzliche Druckpunkt-Sonde; beeinflusst keine Solver-Einstellungen. */
+    .punkt-panel {margin-top:1.35rem; padding:1.1rem; border:1px solid #ccdce7;
+      border-radius:12px; background:#f5faff; color:#173f59;}
+    .punkt-panel h3 {margin:0 0 .45rem; font-size:1.12rem;}
+    .punkt-panel p {margin:.3rem 0 .85rem; line-height:1.45;}
+    .punkt-controls {display:flex; align-items:end; flex-wrap:wrap; gap:.7rem; margin-bottom:1rem;}
+    .punkt-controls label {display:grid; gap:.3rem; font-size:.84rem; font-weight:600;}
+    .punkt-controls input {width:8.5rem; min-width:0; padding:.55rem .65rem;
+      background:#fff; border:1px solid #b7ccdb; border-radius:8px; font:inherit; color:#183e59;}
+    .punkt-controls button {padding:.55rem .85rem;}
+    .punkt-result {display:grid; gap:.65rem; grid-template-columns:repeat(3,minmax(0,1fr));}
+    .punkt-card {background:#fff; border:1px solid #dae8f0; border-radius:9px;
+      padding:.8rem; min-width:0; display:grid; gap:.25rem;}
+    .punkt-card strong {font-size:1.1rem; font-variant-numeric:tabular-nums; overflow-wrap:anywhere;}
+    .punkt-card small {color:#536e83;}
+    .punkt-feedback {font-size:.83rem; color:#526d83; margin-top:.8rem;}
+    .punkt-mehr {font-size:.76rem; color:#617c8f;}
+    .punkt-werte-row {display:flex; justify-content:space-between; gap:.5rem;
+      border-top:1px solid #e5eef4; padding-top:.23rem; font-size:.82rem;}
+    .punkt-werte-row span {color:#526d83;}
+    .punkt-werte-row b {font-variant-numeric:tabular-nums;}
+    .punkt-chart-head {display:flex; align-items:end; justify-content:space-between;
+      flex-wrap:wrap; gap:.75rem; margin:1.3rem 0 .65rem;}
+    .punkt-chart-head h4 {margin:0; font-size:1.03rem;}
+    .punkt-chart-head label {display:grid; gap:.35rem; font-size:.85rem; font-weight:600;}
+    .punkt-chart-head select {padding:.52rem .6rem; min-width:16rem; max-width:100%;
+      border:1px solid #b7ccdb; border-radius:8px; background:white; color:#183e59;}
+    .punkt-chart {margin:0; background:white; border:1px solid #dae8f0;
+      border-radius:10px; padding:.5rem; overflow:hidden;}
+    .punkt-chart svg {display:block; width:100%; height:auto;}
+    /* PUNKTGRAFIK_ALLE_SECHS_SEITEN_2026: Punktmessung auf allen 6 Seiten sichtbar. */
+    @media(max-width:650px) {.punkt-result {grid-template-columns:1fr;}}
+  </style>
+</head>
+
+<body data-seite="%%NUM%%">
+<main class="shell">
+
+  <nav class="top">
+    <a href="/">‹ Startseite</a>
+    <span>
+      <strong>Rückwärtsgerichtete Stufe</strong> · Euler + CG
+    </span>
+  </nav>
+
+  <header class="pagehead">
+    <span class="eyebrow">
+      DIAGRAMM %%NUM%% / 6 · FESTES NUMERISCHES VERFAHREN
+    </span>
+    <h1>%%TITEL%%</h1>
+    <p>%%BESCHREIBUNG%%</p>
+  </header>
+
+  <section class="panel controller">
+    <div>
+      <label>Stufenhöhen im Parallelvergleich</label>
+
+      <div class="height-fixed">
+        <span class="chip">h = 0,5</span>
+        <span class="chip">h = 1,0</span>
+        <span class="chip">h = 1,5</span>
+        <strong id="height-readout">
+          3 feste Höhen gleichzeitig
+        </strong>
+      </div>
+
+      <small>
+        Alle drei Simulationen starten jeweils neu bei t = 0
+        und laufen danach synchron weiter.
+      </small>
+    </div>
+
+    <div class="buttons">
+      <div class="timer">
+        <span>Gemeinsame Simulationszeit</span>
+        <strong id="clock">t = 0</strong>
+      </div>
+
+      <button id="start" class="primary">
+        ▶ Starten
+      </button>
+
+      <button id="pause" class="outline" disabled>
+        Pause
+      </button>
+
+      <button id="reset" class="outline">
+        ↻ Neu starten
+      </button>
+    </div>
+  </section>
+
+  <section class="panel view">
+    <div class="viewtitle">
+      <div>
+        <span class="eyebrow">ECHTE CFD-BERECHNUNG</span>
+        <h2>%%TITEL%%</h2>
+      </div>
+
+      <span class="chip">
+        3 Höhen parallel · Euler + CG
+      </span>
+    </div>
+
+    <div class="teaching-select">
+      <label for="visual-mode">
+        Darstellung nach den Vorlesungsbeispielen
+      </label>
+
+      <select
+        id="visual-mode"
+        aria-label="Visualisierungstechnik wählen"
+      >
+        %%VISUALISIERUNGSOPTIONEN%%
+      </select>
+
+      <p id="technik-hinweis">
+        Alle dargestellten Felder stammen aus den eigenen
+        Euler+CG-Berechnungen.
+      </p>
+    </div>
+
+    <img
+      id="diagramm"
+      src="/api/diagramm/%%NUM%%"
+      alt="Numerisch berechnete Vergleichsdiagramme für drei Stufenhöhen mit Euler und CG"
+    >
+
+    <div class="gridstats multi" id="stats" aria-live="polite"></div>
+
+    <!-- Punktsonde: aktuelle Druckwerte aller drei Höhen am gleichen gewählten Ort. -->
+    <section class="punkt-panel" aria-labelledby="punkt-title">
+      <h3 id="punkt-title">Strömungswerte an einem bestimmten Punkt – Live-Messung</h3>
+      <p>Wählen Sie eine Position im Kanal. Druck, Geschwindigkeit und Wirbelstärke
+        stammen aus den bereits berechneten Feldern der nächstgelegenen Fluidzelle.</p>
+      <div class="punkt-controls">
+        <label for="probe-x">x-Position (0 bis 10)
+          <input id="probe-x" type="number" min="0" max="10" step="0.05" value="4.0" inputmode="decimal">
+        </label>
+        <label for="probe-y">y-Position (0 bis 2)
+          <input id="probe-y" type="number" min="0" max="2" step="0.05" value="0.8" inputmode="decimal">
+        </label>
+        <button id="probe-apply" class="primary" type="button">Messwerte am Punkt anzeigen</button>
+      </div>
+      <div id="punkt-werte" class="punkt-result" aria-live="polite">
+        <div class="punkt-card">Drucksonde wird geladen …</div>
+      </div>
+      <p class="punkt-feedback" id="punkt-hinweis">
+        Die Sonde liest bereits berechnete Felder – ohne zusätzliche CG-Berechnung.
+        Die Punkt-Zeitkurve beginnt nach jeder Positionsänderung neu.
+      </p>
+
+      <!-- Eigenständiges Diagramm nur für die ausgewählte (x,y)-Position.
+           Das darunterliegende allgemeine Live-Diagnostik-Diagramm bleibt bestehen. -->
+      <div class="punkt-chart-head">
+        <div>
+          <h4>Messwerte am gewählten Punkt im Zeitverlauf</h4>
+          <small>Gleiche Zeitachse und drei Stufenhöhen wie bei der Live-Diagnostik.</small>
+        </div>
+        <label for="punkt-metric">Messgröße (Punkt / Gesamtfeld)
+          <select id="punkt-metric">
+            <option value="p">Druck am Punkt p/(ρ U_ref²)</option>
+            <option value="u">Korrigierte x-Geschwindigkeit u/U_ref</option>
+            <option value="v">Korrigierte y-Geschwindigkeit v/U_ref</option>
+            <option value="speed">Geschwindigkeitsbetrag |u|/U_ref</option>
+            <option value="omega">Wirbelstärke ω · L_ref/U_ref</option>
+            <option value="F">Vorläufige x-Geschwindigkeit F/U_ref</option>
+            <option value="G">Vorläufige y-Geschwindigkeit G/U_ref</option>
+            <option value="div_vor_cg">Divergenz vor CG am Punkt</option>
+            <option value="div_nach_korrektur">Divergenz nach Korrektur am Punkt</option>
+          </select>
+        </label>
+      </div>
+      <div class="punkt-chart">
+        <svg id="punkt-kurve" viewBox="0 0 900 270" role="img"
+             aria-label="Ausgewählter lokaler Messwert gegen Zeit für h=0,5, 1,0 und 1,5"></svg>
+      </div>
+      <p class="punkt-feedback" id="punkt-kurven-hinweis">
+        Wählen Sie eine Position und starten Sie die Simulation.
+      </p>
+      <p class="punkt-mehr">Die Auswahl enthält lokale Punktmesswerte und dieselben globalen Messgrößen wie unten.
+        Rückströmungslänge, Rückströmungsfläche und CG-Iterationen gelten für das
+        gesamte Strömungsfeld und sind keine Messwerte am ausgewählten Punkt.</p>
+    </section>
+
+
+    <p class="info">
+      Auf dieser Seite werden immer drei unabhängige Simulationen
+      gleichzeitig gezeigt: h = 0,5, h = 1,0 und h = 1,5 –
+      <strong>mit demselben physikalischen Simulationszeitpunkt</strong>.
+      Die Visualisierung kann oben ausgewählt werden.
+      Die Darstellung verändert keine CFD-Rechnung.
+    </p>
+  </section>
+
+  <section class="panel">
+    <div class="sectionhead">
+      <div>
+        <span class="eyebrow">LIVE-DIAGNOSTIK</span>
+        <h2>Wie verändert sich der Messwert mit der Zeit?</h2>
+
+        <p>
+          Die Kurven verwenden ausschließlich numerisch berechnete
+          Werte. Jede Farbe steht für eine feste Stufenhöhe.
+          Rückströmungsfläche bedeutet: alle Fluidzellen hinter
+          der Stufe mit uₓ &lt; 0; das ist keine direkte
+          Wirbelflächenmessung.
+        </p>
+      </div>
+
+      <label class="fieldlabel">
+        Messgröße
+
+        <select id="metric">
+          <!-- Stromlinien-Kennwerte; für Seite 3 wird Lᵣ in steuerung.js vorausgewählt. -->
+          <option value="rueckstroemungslaenge">Rückströmungslänge Lᵣ</option>
+          <option value="rueckstroemungsflaeche">Rückströmungsfläche</option>
+          <option value="wirbelzentrum_x">Wirbelzentrum x-Koordinate (Schätzwert)</option>
+          <option value="wirbelzentrum_y">Wirbelzentrum y-Koordinate (Schätzwert)</option>
+          <option value="mittlere_geschwindigkeit">
+            Mittlere Geschwindigkeit
+          </option>
+
+          <option value="maximale_geschwindigkeit">
+            Maximale Geschwindigkeit
+          </option>
+
+          <option value="mittlerer_druck">
+            Mittlerer Druck
+          </option>
+
+          <option value="druck_am_punkt">
+            Druck am gewählten Punkt (p / (ρ U_ref²))
+          </option>
+
+          <option value="mittlerer_betrag_F">
+            Mittlerer Betrag |F| (vorläufige x-Geschwindigkeit)
+          </option>
+
+          <option value="mittlerer_betrag_G">
+            Mittlerer Betrag |G| (vorläufige y-Geschwindigkeit)
+          </option>
+
+          <option value="maximale_divergenz_vor_cg">
+            Max. absolute Divergenz vor CG (F, G)
+          </option>
+
+          <option value="maximale_divergenz">
+            Max. absolute Divergenz nach Korrektur (u, v)
+          </option>
+
+          <option value="druckspanne">
+            Druckspanne
+          </option>
+
+          <option value="deutliche_rueckstroemungsflaeche">
+            Deutliche Rückströmungsfläche (uₓ &lt; −0,01·U_ref)
+          </option>
+
+          <option value="maximale_wirbelstaerke">
+            Maximale Wirbelstärke
+          </option>
+
+          <option value="druckresiduum">
+            Druckresiduum
+          </option>
+        </select>
+      </label>
+    </div>
+
+    <div class="chart">
+      <svg
+        id="zeit-kurve"
+        viewBox="0 0 900 270"
+        role="img"
+        aria-label="Messwert gegen Simulationszeit für drei Stufenhöhen"
+      ></svg>
+    </div>
+
+    <p class="note" id="curve-note">
+      Starten Sie die Simulation, um die zeitliche Entwicklung
+      der drei Höhen zu sehen.
+    </p>
+  </section>
+
+  <section class="panel" id="hoehen">
+
+    <div class="sectionhead">
+      <div>
+        <span class="eyebrow">
+          PARAMETERSTUDIE · STUFENHÖHE UND ZEIT
+        </span>
+
+        <h2>
+          Wie verändern sich die Messwerte mit Stufenhöhe und Zeit?
+        </h2>
+
+        <p>
+          Euler + CG · h = 0,5 / 1,0 / 1,5 · t = 5 / 10 / 20.
+          Alle neun Ergebnisse werden numerisch berechnet.
+        </p>
+      </div>
+
+      <span class="chip">
+        3 Höhen × 3 Zeitpunkte
+      </span>
+    </div>
+
+    <div class="compare-controls">
+      <button
+        id="study-run"
+        class="primary"
+        type="button"
+      >
+        Alle 9 Messpunkte berechnen
+      </button>
+
+      <button
+        id="study-stop"
+        class="outline"
+        type="button"
+        disabled
+      >
+        Abbrechen
+      </button>
+
+      <button
+        id="study-download"
+        class="outline"
+        type="button"
+        disabled
+      >
+        CSV exportieren
+      </button>
+    </div>
+
+    <p class="note">
+      Es werden drei unabhängige Euler+CG-Läufe
+      (je Höhe bis t = 20) gestartet.
+      Bei t = 5, 10 und 20 werden die Messwerte gespeichert.
+      Die Zwischenergebnisse bleiben als solche gekennzeichnet.
+    </p>
+
+    <div class="progress" aria-live="polite">
+      <div id="study-message">
+        Noch keine Berechnung gestartet.
+      </div>
+
+      <progress
+        id="study-progress"
+        value="0"
+        max="100"
+      ></progress>
+    </div>
+
+    <div class="table-scroller">
+      <table id="height-table" class="matrix-table">
+        <thead>
+          <tr class="height-groups">
+            <th rowspan="2" class="measure-header">
+              Messgröße
+            </th>
+
+            <th colspan="3" class="hgrp hgrp-one">
+              h = 0,5
+            </th>
+
+            <th colspan="3" class="hgrp hgrp-two">
+              h = 1,0
+            </th>
+
+            <th colspan="3" class="hgrp hgrp-three">
+              h = 1,5
+            </th>
+          </tr>
+
+          <tr class="time-groups">
+            <th>t = 5</th>
+            <th>t = 10</th>
+            <th>t = 20</th>
+
+            <th>t = 5</th>
+            <th>t = 10</th>
+            <th>t = 20</th>
+
+            <th>t = 5</th>
+            <th>t = 10</th>
+            <th>t = 20</th>
+          </tr>
+        </thead>
+
+        <tbody id="study-body">
+          <tr>
+            <td colspan="10" class="empty">
+              Mit „Alle 9 Messpunkte berechnen“
+              die Studie starten.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="sectionhead margin-top">
+      <div>
+        <h3>Verlauf über die Simulationszeit</h3>
+
+        <p>
+          Drei Kurven: h = 0,5 / 1,0 / 1,5 ·
+          gleiche Zeitpunkte t = 5, 10 und 20.
+        </p>
+      </div>
+
+      <label class="fieldlabel">
+        Messgröße
+
+        <select id="height-metric">
+          <!-- Auf der Stromlinien-Seite ist Lᵣ die Standardmessgröße. -->
+          <option value="rueckstroemungslaenge">Rückströmungslänge Lᵣ</option>
+          <option value="rueckstroemungsflaeche">Rückströmungsfläche</option>
+          <option value="wirbelzentrum_x">Wirbelzentrum x-Koordinate (Schätzwert)</option>
+          <option value="wirbelzentrum_y">Wirbelzentrum y-Koordinate (Schätzwert)</option>
+
+          <option value="mittlere_geschwindigkeit">
+            Mittlere Geschwindigkeit
+          </option>
+
+          <option value="maximale_geschwindigkeit">
+            Maximale Geschwindigkeit
+          </option>
+
+          <option value="mittlerer_druck">
+            Mittlerer Druck
+          </option>
+
+          <option value="druck_am_punkt">
+            Druck am gewählten Punkt (p / (ρ U_ref²))
+          </option>
+
+          <option value="mittlerer_betrag_F">
+            Mittlerer Betrag |F| (vorläufige x-Geschwindigkeit)
+          </option>
+
+          <option value="mittlerer_betrag_G">
+            Mittlerer Betrag |G| (vorläufige y-Geschwindigkeit)
+          </option>
+
+          <option value="maximale_divergenz_vor_cg">
+            Max. absolute Divergenz vor CG (F, G)
+          </option>
+
+          <option value="maximale_divergenz">
+            Max. absolute Divergenz nach Korrektur (u, v)
+          </option>
+
+          <option value="deutliche_rueckstroemungsflaeche">
+            Deutliche Rückströmungsfläche (uₓ &lt; −0,01·U_ref)
+          </option>
+
+          <option value="maximale_wirbelstaerke">
+            Maximale Wirbelstärke
+          </option>
+
+          <option value="druckresiduum">
+            Druckresiduum
+          </option>
+
+          <!-- NEU: CG-Iterationen letzter Zeitschritt -->
+          <option value="druckiterationen_letzter_schritt">
+            CG-Iterationen (letzter Zeitschritt)
+          </option>
+
+          <!-- NEU: CG-Iterationen gesamt -->
+          <option value="druckiterationen_gesamt">
+            CG-Iterationen gesamt (kumuliert)
+          </option>
+
+        </select>
+      </label>
+    </div>
+
+    <p class="note" id="punkt-study-hinweis" aria-live="polite"></p>
+
+    <div class="chart">
+      <svg
+        id="hoehen-kurve"
+        viewBox="0 0 900 270"
+        role="img"
+        aria-label="Messwerte für drei Höhen gegen die Simulationszeit"
+      ></svg>
+    </div>
+
+    <p class="info">
+      Wissenschaftlicher Hinweis: Die Einlassöffnung und der
+      Einlassvolumenstrom ändern sich mit der Stufenhöhe.
+      Rückströmungsfläche meint die Summe der Fluidzellen
+      hinter der Stufe mit negativem uₓ,
+      <strong>nicht</strong> die Fläche eines einzelnen Wirbels.
+      Die Divergenz vor CG wird aus F und G bestimmt; die Divergenz
+      nach der Geschwindigkeitskorrektur aus u und v. Beide Größen
+      sind von der Druckresiduum-Toleranz zu unterscheiden.
+      Auch bei t = 20 ist Stationarität nicht automatisch bewiesen.
+      Die Rückströmungslänge Lᵣ wird aus dem Vorzeichenwechsel der
+      unteren Wandschubspannung bestimmt; das Wirbelzentrum ist eine
+      gitterbasierte Schätzung anhand der Stromfunktion. Beide Koordinaten
+      erscheinen in der Tabelle gemeinsam als (x, y); in Zeitdiagrammen
+      werden sie getrennt dargestellt.
+      Ohne erkennbaren Wiederanlegungspunkt erscheint „–“.
+      Druckresiduum &gt; 0,001 und fehlende Druckkonvergenz
+      werden gekennzeichnet.
+    </p>
+
+  </section>
+
+  <footer>
+    Modell: 2D, Re = 100, Kanallänge 10, Kanalhöhe 2,
+    Stufenbeginn x = 2.
+    ModSim03 (Kontinuität / Impuls),
+    ModSim05 S. 17 (Stufe),
+    ModSim06 (CG).
+    Die Berechnung nutzt ausschließlich Euler + CG.
+    <a href="/">Startseite</a>.
+  </footer>
+
+</main>
+
+<script src="/assets/steuerung.js" defer></script>
+
+</body>
+</html>
