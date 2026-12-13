@@ -14,6 +14,9 @@ class Simulation:
     u: np.ndarray = field(init=False)
     v: np.ndarray = field(init=False)
     p: np.ndarray = field(init=False)
+    F_last: object = field(init=False, default=None, repr=False)
+    G_last: object = field(init=False, default=None, repr=False)
+    div_max_vor_cg: object = field(init=False, default=None, repr=False)
     t: float = 0.0
     n: int = 0
     last_residual: float = 0.0
@@ -23,6 +26,10 @@ class Simulation:
         self.g = make_grid(self.par)
         self.solver = PressureSolver(self.g, self.par)
         self.u, self.v, self.p = initial_fields(self.g, self.par)
+        # Vorläufige Euler-Geschwindigkeiten; bei t=0 noch nicht berechnet.
+        self.F_last = None
+        self.G_last = None
+        self.div_max_vor_cg = None
 
     def step(self, count=1, target=None):
         limit = self.par.t_end if target is None else min(float(target), self.par.t_end)
@@ -43,6 +50,14 @@ class Simulation:
                 raise FloatingPointError('Die Zeitschrittweite ist zu klein geworden.')
             rhs_now = momentum_rhs(self.u, self.v, self.g, self.par)
             F, G = intermediate(self.u, self.v, dt, self.g, self.par, rhs_now=rhs_now)
+            # F/G vor der Druckprojektion sichern, ohne das CFD-Verfahren zu ändern.
+            self.F_last = F.copy()
+            self.G_last = G.copy()
+            # Divergenz der vorläufigen Euler-Geschwindigkeiten VOR dem CG-Löser.
+            # Nur Fluidzellen; derselbe diskrete Divergenzoperator wie nach der Korrektur.
+            self.div_max_vor_cg = float(np.max(
+                np.abs(divergence(F, G, self.g)[self.g.fluid])
+            ))
             self.u, self.v, self.p, self.last_residual = self.solver.project(F, G, dt)
             if not all(np.isfinite(z).all() for z in (self.u, self.v, self.p)):
                 raise FloatingPointError('Numerische Berechnung instabil: unendlicher oder ungültiger Wert.')
@@ -61,7 +76,8 @@ class Simulation:
         div = float(np.max(np.abs(divergence(self.u,self.v,g)[g.fluid])))
         return dict(t=self.t, step=self.n, q_in=q_in, q_out=q_out,
                     mass_error=abs(q_out-q_in)/max(abs(q_in),1e-12),
-                    div_max=div, pressure_residual=self.last_residual,
+                    div_max=div, div_max_vor_cg=self.div_max_vor_cg,
+                    pressure_residual=self.last_residual,
                     iterations=self.solver.iterations,
                     pressure_converged=self.solver.converged,
                     pressure_method=self.par.pressure_method,

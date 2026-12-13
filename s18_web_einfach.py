@@ -18,6 +18,8 @@ from s17_messwerte import simulation, messwerte, hoehen_zeitstudie, HOEHEN
 from s08_einzelseite import SEITEN, vergleichsbild_als_png
 from s19_dozenten_visualisierung import MODI_PRO_SEITE, standardmodus, erlaubter_modus
 from s04_impuls import choose_dt
+from s25_druckpunkt import druck_an_position, punkt_reihe  # DRUCKPUNKT_ERWEITERUNG_2026
+# PUNKTGRAFIK_ERWEITERUNG_2026
 from s03_randbedingungen import apply_bc
 
 ROOT = Path(__file__).parent / 'webseite'
@@ -29,6 +31,8 @@ class Zustand:
         self.lock = RLock()
         self.sims = {h: simulation(h) for h in VERGLEICHS_HOEHEN}
         self.histories = {h: [] for h in VERGLEICHS_HOEHEN}
+        self.punkt_historien = {h: [] for h in VERGLEICHS_HOEHEN}
+        self.punkt_x, self.punkt_y = 4.0, 0.8
         self.study = None
         self.caches = {}
 
@@ -38,12 +42,33 @@ class Zustand:
     def _common_step(self):
         return min(sim.n for sim in self.sims.values())
 
+    def set_druckpunkt(self, x, y):
+        """Neue Messposition; nur die Punktkurve wird zurückgesetzt."""
+        with self.lock:
+            x, y = float(x), float(y)
+            if not (math.isfinite(x) and math.isfinite(y)):
+                raise ValueError('x und y müssen endliche Zahlen sein.')
+            par = next(iter(self.sims.values())).par
+            if not (0 <= x <= par.xlength and 0 <= y <= par.ylength):
+                raise ValueError('Punkt liegt außerhalb des Kanals.')
+            if (x, y) != (self.punkt_x, self.punkt_y):
+                self.punkt_x, self.punkt_y = x, y
+                self.punkt_historien = {h: [] for h in VERGLEICHS_HOEHEN}
+                for h, sim in self.sims.items():
+                    self.punkt_historien[h].append(punkt_reihe(sim, x, y))
+            return self.status()
+
     def status(self):
         with self.lock:
             werte = {f'{h:.1f}': messwerte(sim) for h, sim in self.sims.items()}
             historien = {f'{h:.1f}': self.histories[h][-220:] for h in VERGLEICHS_HOEHEN}
             return {
                 'werte': werte,
+                'punkt_position': {'x': self.punkt_x, 'y': self.punkt_y},
+                'punkt_werte': {f'{h:.1f}': druck_an_position(sim, self.punkt_x, self.punkt_y)
+                                for h, sim in self.sims.items()},
+                'punkt_historien': {f'{h:.1f}': self.punkt_historien[h][-220:]
+                                    for h in VERGLEICHS_HOEHEN},
                 'historien': historien,
                 'hoehen': list(VERGLEICHS_HOEHEN),
                 't': float(self._common_time()),
@@ -54,6 +79,7 @@ class Zustand:
         with self.lock:
             self.sims = {h: simulation(h) for h in VERGLEICHS_HOEHEN}
             self.histories = {h: [] for h in VERGLEICHS_HOEHEN}
+            self.punkt_historien = {h: [] for h in VERGLEICHS_HOEHEN}
             self.caches = {}
             return self.status()
 
@@ -74,6 +100,9 @@ class Zustand:
                     raise ArithmeticError('Die gemeinsamen Zeitschritte sind nicht synchron.')
             for h in VERGLEICHS_HOEHEN:
                 self.histories[h].append(messwerte(self.sims[h]))
+                self.punkt_historien[h].append(
+                    punkt_reihe(self.sims[h], self.punkt_x, self.punkt_y)
+                )
             self.caches = {}
             return self.status()
 
@@ -102,6 +131,7 @@ class Zustand:
                 'ergebnisse': [],
                 'zeitpunkte': [5, 10, 20],
                 'hoehen': [0.5, 1.0, 1.5],
+                'punkt': {'x': self.punkt_x, 'y': self.punkt_y},
                 'aktuell_h': 0.5,
                 'aktuell_t': 0.0,
                 'start': time.monotonic(),
@@ -119,7 +149,10 @@ class Zustand:
 
         def worker():
             try:
-                results = hoehen_zeitstudie(fortschritt=update, abbruch=cancel)
+                results = hoehen_zeitstudie(
+                    fortschritt=update, abbruch=cancel,
+                    druckpunkt=(job['punkt']['x'], job['punkt']['y'])
+                )
                 with self.lock:
                     job.update(
                         status='fertig',
@@ -226,6 +259,10 @@ def server_start(port=8765, h=None, browser=True):
             try:
                 payload = self.data()
                 path = urlparse(self.path).path
+                if path == '/api/druckpunkt':
+                    self.send(state.set_druckpunkt(payload.get('x'), payload.get('y')))
+                    return
+
                 if path == '/api/step':
                     self.send(state.step(int(payload.get('schritte', 5))))
                     return

@@ -12,9 +12,10 @@ import numpy as np
 from matplotlib.colors import Normalize, ListedColormap
 from diagramme_gemeinsam import channel, meshplot, SPEED_LIMIT, PRESSURE_LIMIT, OMEGA_LIMIT
 from s07_auswertung import fields
+from s24_rueckstroemung import stromlinien_annotieren
 from diagramm_01_geschwindigkeitsbetrag import draw as heat_geschwindigkeit
 from diagramm_02_druckverteilung import draw as heat_druck
-from diagramm_03_stromlinien import draw as strom_original
+from diagramm_03_stromlinien import draw as strom_original, strom_startpunkte
 from diagramm_04_wandschubspannung import draw as wand_original
 from diagramm_05_wirbelstaerke import draw as heat_wirbel
 from diagramm_06_druckverlauf import draw as druckprofil_original
@@ -82,13 +83,12 @@ def _strom(ax, sim, f, *, colored=False, show_seeds=False):
         cmap=ListedColormap(['#ecf7ff']), vmin=0, vmax=2, shading='flat')
     uc = np.where(g.fluid, f['uc'], 0.0)
     vc = np.where(g.fluid, f['vc'], 0.0)
-    inlet_y = np.linspace(sim.par.h + 0.5*g.dy, sim.par.ylength - 0.5*g.dy, 17)
-    inlet = np.column_stack([np.full(inlet_y.size, g.x[1]), inlet_y])
-    hinter = np.column_stack([np.full(7, sim.par.x_step + 1.5), np.linspace(.25, 1.45, 7)])
-    start = np.vstack([inlet, hinter])
+    # Gleiche adaptive Startpunkte wie im Standard-Stromlinienmodus.
+    # Auch Rückströmungszellen direkt hinter kleinen Stufen werden erfasst.
+    start = strom_startpunkte(sim, uc)
     speed = np.hypot(uc, vc) / sim.par.U_ref
     kw = dict(density=1.4, start_points=start, linewidth=.85, arrowsize=.85,
-              minlength=.06, maxlength=8)
+              minlength=.015, maxlength=8)
     if colored:
         kw.update(color=speed, cmap='turbo', norm=Normalize(*SPEED_LIMIT))
     else:
@@ -98,6 +98,7 @@ def _strom(ax, sim, f, *, colored=False, show_seeds=False):
         ax.scatter(start[:,0],start[:,1],color='#e8591f',s=13,zorder=14,
                    label='Startpunkte')
     channel(ax,sim,'3 · Stromlinien')
+    stromlinien_annotieren(ax, sim, f)
 
 
 def draw(ax, sim, seite, modus, levels=None):
