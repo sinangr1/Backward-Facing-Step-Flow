@@ -2,11 +2,32 @@
 __pycache__/
 *.pyc
 
+# macOS metadata
+.DS_Store
+
 # Temporary ParaView test states
 Glyph_Test_h1.pvsm
 Glyph_Contour_Test_h1.pvsm
 
+# Generated parameter study VTK datasets
+/paraview_gitterstudie/
+/paraview_reynolds_studie/
+
+# Generated video datasets
+/paraview_pipeline_sync_fein/
+/paraview_gitterstudie_video/
+/paraview_reynolds_studie_video/
+
+# Temporary study results
+/parameterstudien_*_test/
+/diagramme_*_test/
+/paraview_*_test/
+
 # Generated animation frames
-animationen/geschwindigkeit/
-animationen/druck/
-animationen/stromlinien/
+/animationen/geschwindigkeit/
+/animationen/druck/
+/animationen/stromlinien/
+/animationen/gitterstudie/
+/animationen/reynolds/
+/animationen/frames/
+/animationen_final/frames/
