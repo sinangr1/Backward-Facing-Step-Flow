@@ -397,18 +397,97 @@ function punktMetrikenSynchronisieren() {
   const select = q('punkt-metric');
   if (!select) return;
 
-  const erlaubt = ['speed', 'p', 'gesamt:rueckstroemungslaenge',
-                   'gesamt:rueckstroemungsflaeche', 'stromlinien', 'omega'];
+  const erlaubt = ['u', 'v', 'speed', 'p', 'gesamt:rueckstroemungslaenge',
+                   'gesamt:rueckstroemungsflaeche', 'stromlinien', 'omega', 'F', 'G'];
+
+  erlaubt.push(
+    'div_vor_cg',
+    'div_nach_korrektur'
+);
+
+erlaubt.push(
+    'gesamt:druckresiduum',
+    'gesamt:druckiterationen_letzter_schritt',
+    'gesamt:druckiterationen_gesamt'
+);
+
+
+
   const vorher = erlaubt.includes(select.value) ? select.value : 'speed';
 
   select.innerHTML = `
-    <option value="speed">Geschwindigkeit</option>
+    <option value="u">Korrigierte Geschwindigkeit u (x)</option>
+    <option value="v">Korrigierte Geschwindigkeit v (y)</option>
+    <option value="speed">Geschwindigkeit |u|</option>
     <option value="p">Druck</option>
     <option value="gesamt:rueckstroemungslaenge">Rückströmungslänge</option>
     <option value="gesamt:rueckstroemungsflaeche">Rückströmungsfläche</option>
     <option value="stromlinien">Stromlinien</option>
     <option value="omega">Wirbelstärke</option>
   `;
+
+  const fgGruppe = Array.from(
+    select.querySelectorAll('optgroup')
+).find(g => g.label.includes('Impulsgleichungen')) || select;
+
+if (!select.querySelector('option[value="F"]')) {
+    fgGruppe.appendChild(
+        new Option('Zwischengeschwindigkeit F (x)', 'F')
+    );
+}
+
+if (!select.querySelector('option[value="G"]')) {
+    fgGruppe.appendChild(
+        new Option('Zwischengeschwindigkeit G (y)', 'G')
+    );
+}
+
+
+
+const divGruppe = document.createElement('optgroup');
+divGruppe.label = 'Divergenz · Messpunkt';
+
+divGruppe.appendChild(
+    new Option(
+        'Divergenz vor CG (F, G)',
+        'div_vor_cg'
+    )
+);
+
+divGruppe.appendChild(
+    new Option(
+        'Divergenz nach Korrektur (u, v)',
+        'div_nach_korrektur'
+    )
+);
+
+select.appendChild(divGruppe);
+
+const cgGruppe = document.createElement('optgroup');
+cgGruppe.label = 'CG-Verfahren · Gesamtfeld';
+
+cgGruppe.appendChild(
+    new Option(
+        'Druckresiduum',
+        'gesamt:druckresiduum'
+    )
+);
+
+cgGruppe.appendChild(
+    new Option(
+        'CG-Iterationen (letzter Zeitschritt)',
+        'gesamt:druckiterationen_letzter_schritt'
+    )
+);
+
+cgGruppe.appendChild(
+    new Option(
+        'CG-Iterationen gesamt (kumuliert)',
+        'gesamt:druckiterationen_gesamt'
+    )
+);
+
+select.appendChild(cgGruppe);
   select.value = vorher;
 
   // Die Beschriftung soll auch fuer raeumliche und Gesamtfeldgroessen stimmen.
@@ -425,7 +504,7 @@ function punktMetrikenSynchronisieren() {
   const info = document.querySelector('.punkt-mehr');
   if (info) info.textContent =
     'Geschwindigkeit, Druck und Wirbelstärke stammen aus dem gewählten Zellzentrum. ' +
-    'Rückströmungslänge und Rückströmungsfläche gelten für das gesamte Strömungsfeld. ' +
+    'Rückströmungslänge, Rückströmungsfläche, Druckresiduum und CG-Iterationen gelten für das gesamte Strömungsfeld. ' +
     'Stromlinien zeigen die räumliche Strömung und sind keine Punkt-Zeitkurve.';
 }
 
@@ -478,7 +557,13 @@ function punktCurves(status) {
     color: liveColors[hKey(h)],
     points: (daten[hKey(h)] || [])
       .filter(v => v[key] !== null && v[key] !== undefined && Number.isFinite(Number(v[key])))
-      .map(v => [Number(v.t), Number(v[key])])
+      .map(v => [
+    Number(v.t),
+    Number(v[key]),
+    key === 'druckresiduum'
+        ? v.druckiterationen_letzter_schritt
+        : null
+])
   }));
 
   svgSeriesChart('punkt-kurve', series, 'Simulationszeit t', null, key);
@@ -488,7 +573,7 @@ function punktCurves(status) {
     note.textContent =
       `Gesamtfeld: ${select.selectedOptions[0]?.textContent?.trim() || key}. ` +
       `${zaehler} Messwerte für h = 0,5 / 1,0 / 1,5. ` +
-      'Rückströmungslänge und Rückströmungsfläche beziehen sich auf den gesamten Strömungsbereich, ' +
+      'Diese Messgröße bezieht sich auf das gesamte Strömungsgebiet beziehungsweise das gesamte Druckgleichungssystem, ' +
       'nicht auf den gewählten Punkt. Die untere LIVE-DIAGNOSTIK bleibt unverändert.';
   } else {
     note.textContent =
